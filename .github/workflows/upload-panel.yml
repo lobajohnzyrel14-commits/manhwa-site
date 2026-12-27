@@ -1,0 +1,40 @@
+name: Upload Manhwa Panel
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_folder:
+        description: 'Folder sa public (hal. mahwa-images)'
+        required: true
+        default: 'mahwa-images'
+      filename:
+        description: 'Pangalan ng file (hal. 14.jpeg)'
+        required: true
+      image_base64:
+        description: 'Base64 data ng image (walang data:image/... prefix)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Save panel image
+        shell: bash
+        run: |
+          mkdir -p "public/${{ inputs.episode_folder }}"
+          echo "${{ inputs.image_base64 }}" | base64 -d > "public/${{ inputs.episode_folder }}/${{ inputs.filename }}"
+
+      - name: Commit and push
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "public/${{ inputs.episode_folder }}/${{ inputs.filename }}"
+          git commit -m "Add panel ${{ inputs.filename }}" || exit 0
+          git push
